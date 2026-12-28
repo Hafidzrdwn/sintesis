@@ -139,6 +139,13 @@ const getStatusLabel = (status) => {
     return labels[status] || status;
 };
 
+const leaveStatusLabel = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak' };
+const leaveStatusStyle = {
+    pending: 'text-amber-700 bg-amber-50 border-amber-200',
+    approved: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+    rejected: 'text-red-700 bg-red-50 border-red-200',
+};
+
 const getModeIcon = (mode) => {
     return mode === 'WFO' ? Building2 : Home;
 };
@@ -305,9 +312,17 @@ const submitLeaveRequest = async () => {
                                     :class="getStatusStyle(item.status)">
                                     {{ getStatusLabel(item.status) }}
                                 </span>
+                                <span v-if="item.leave_status"
+                                    class="ml-2 inline-flex px-2.5 py-1 rounded-full text-xs font-bold border"
+                                    :class="leaveStatusStyle[item.leave_status]">
+                                    {{ leaveStatusLabel[item.leave_status] }}
+                                </span>
                             </td>
-                            <td class="px-6 py-4 text-slate-500 italic truncate max-w-[200px]">
-                                {{ item.notes }}
+                            <td class="px-6 py-4 text-slate-500 max-w-[260px]">
+                                <p class="italic truncate">{{ item.notes }}</p>
+                                <p v-if="item.leave_response" class="text-xs text-slate-600 mt-1">
+                                    Tanggapan mentor: {{ item.leave_response }}
+                                </p>
                             </td>
                         </tr>
                         <tr v-if="!attendances?.data?.length">

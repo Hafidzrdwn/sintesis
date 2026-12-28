@@ -36,6 +36,10 @@ return new class extends Migration
             $table->string('check_in_photo')->nullable();
             $table->string('check_out_photo')->nullable();
             
+            // Persetujuan izin; kosong untuk presensi biasa
+            $table->enum('leave_status', ['pending', 'approved', 'rejected'])->nullable();
+            $table->string('leave_response', 500)->nullable();
+            
             // Additional fields
             $table->text('notes')->nullable();
             $table->boolean('is_validated')->default(false);

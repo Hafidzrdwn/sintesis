@@ -23,7 +23,7 @@ class AttendanceMonitoringController extends Controller
     $startDate = Carbon::create($year, $month, 1)->startOfMonth();
     $endDate = Carbon::create($year, $month, 1)->endOfMonth();
 
-    $internQuery = Internship::where('status', 'active')
+    $internQuery = Internship::ongoing()
       ->with(['intern:id,name,email,avatar', 'mentor:id,name']);
 
     if ($mentorId) {
@@ -60,6 +60,8 @@ class AttendanceMonitoringController extends Controller
       'status' => $p->status,
       'attendance_mode' => $p->attendance_mode,
       'notes' => $p->notes,
+      'leave_status' => $p->leave_status,
+      'leave_response' => $p->leave_response,
       'working_hours' => round($p->getWorkingHours() ?? 0, 1),
       'check_in_photo' => $p->check_in_photo ? '/storage/' . $p->check_in_photo : null,
       'check_out_photo' => $p->check_out_photo ? '/storage/' . $p->check_out_photo : null,
@@ -71,13 +73,16 @@ class AttendanceMonitoringController extends Controller
       'check_out_distance' => $p->check_out_distance_meters,
     ]);
 
+    // Presensi seluruh peserta dimuat satu kali, lalu dikelompokkan per peserta
+    $allPresences = Presence::whereIn('user_id', $internIds)
+      ->whereBetween('date', [$startDate, $endDate])
+      ->get();
+    $presencesByUser = $allPresences->groupBy('user_id');
+    $workDays = $this->countWorkDays($startDate, Carbon::now()->min($endDate));
+
     $internStats = [];
     foreach ($internships as $internship) {
-      $userPresences = Presence::where('user_id', $internship->intern_id)
-        ->whereBetween('date', [$startDate, $endDate])
-        ->get();
-
-      $workDays = $this->countWorkDays($startDate, Carbon::now()->min($endDate));
+      $userPresences = $presencesByUser->get($internship->intern_id, collect())->filter->countsAsRecorded();
 
       $internStats[] = [
         'id' => $internship->intern_id,
@@ -87,7 +92,7 @@ class AttendanceMonitoringController extends Controller
         'mentor_name' => $internship->mentor?->name ?? '-',
         'present' => $userPresences->whereIn('status', ['present', 'late'])->count(),
         'late' => $userPresences->where('status', 'late')->count(),
-        'leave' => $userPresences->whereIn('status', ['leave', 'sick', 'permit'])->count(),
+        'leave' => $userPresences->filter->isApprovedLeave()->count(),
         'absent' => max(0, $workDays - $userPresences->count()),
         'attendance_rate' => $workDays > 0
           ? round(($userPresences->whereIn('status', ['present', 'late'])->count() / $workDays) * 100, 1)
@@ -98,15 +103,11 @@ class AttendanceMonitoringController extends Controller
 
     usort($internStats, fn($a, $b) => $b['attendance_rate'] <=> $a['attendance_rate']);
 
-    $allPresences = Presence::whereIn('user_id', $internIds)
-      ->whereBetween('date', [$startDate, $endDate])
-      ->get();
-
     $overallStats = [
       'total_interns' => $internships->count(),
       'total_present' => $allPresences->whereIn('status', ['present', 'late'])->count(),
       'total_late' => $allPresences->where('status', 'late')->count(),
-      'total_leave' => $allPresences->whereIn('status', ['leave', 'sick', 'permit'])->count(),
+      'total_leave' => $allPresences->filter->isApprovedLeave()->count(),
       'avg_working_hours' => round($allPresences->avg(fn($p) => $p->getWorkingHours()) ?? 0, 1),
     ];
 

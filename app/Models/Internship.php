@@ -59,6 +59,14 @@ class Internship extends Model
     }
 
     /**
+     * Magang yang sedang berjalan, termasuk yang masa magangnya diperpanjang.
+     */
+    public function scopeOngoing($query)
+    {
+        return $query->whereIn('status', ['active', 'extended']);
+    }
+
+    /**
      * Check if internship is active
      */
     public function isActive(): bool

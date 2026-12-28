@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,6 +28,8 @@ class InternalLoginController extends Controller
      */
     public function store(InternalLoginRequest $request): RedirectResponse
     {
+        $request->ensureIsNotRateLimited();
+
         $identity = $request->input('identity');
         $password = $request->input('password');
 
@@ -34,9 +37,11 @@ class InternalLoginController extends Controller
             ->orWhere('username', $identity)
             ->first();
 
-        if (!$user) {
+        if (!$user || !Hash::check($password, $user->password)) {
+            RateLimiter::hit($request->throttleKey());
+
             throw ValidationException::withMessages([
-                'identity' => 'Username atau email tidak ditemukan.',
+                'identity' => 'Username, email, atau password salah.',
             ]);
         }
 
@@ -52,11 +57,7 @@ class InternalLoginController extends Controller
             ]);
         }
 
-        if (!Hash::check($password, $user->password)) {
-            throw ValidationException::withMessages([
-                'password' => 'Password salah.',
-            ]);
-        }
+        RateLimiter::clear($request->throttleKey());
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();

@@ -28,7 +28,7 @@ class AnalyticsController extends Controller
     $totalWorkDays = $this->countWorkDays($startOfMonth, Carbon::now());
     $presentDays = $monthPresences->whereIn('status', ['present', 'late'])->count();
     $lateDays = $monthPresences->where('status', 'late')->count();
-    $leaveDays = $monthPresences->whereIn('status', ['leave', 'sick', 'permit'])->count();
+    $leaveDays = $monthPresences->filter->isApprovedLeave()->count();
 
     $attendanceRate = $totalWorkDays > 0
       ? round(($presentDays / $totalWorkDays) * 100, 1)

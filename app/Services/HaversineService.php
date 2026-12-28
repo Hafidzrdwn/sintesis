@@ -30,10 +30,9 @@ class HaversineService
 
     public function __construct()
     {
-        // Load from config or use defaults
-        $this->officeLatitude = config('attendance.office_latitude', -6.2088);
-        $this->officeLongitude = config('attendance.office_longitude', 106.8456);
-        $this->maxAllowedRadius = config('attendance.max_radius_meters', 100);
+        $this->officeLatitude = config('attendance.office_latitude');
+        $this->officeLongitude = config('attendance.office_longitude');
+        $this->maxAllowedRadius = config('attendance.max_radius_meters');
     }
 
     /**

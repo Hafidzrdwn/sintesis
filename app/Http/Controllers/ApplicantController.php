@@ -25,21 +25,21 @@ class ApplicantController extends Controller
         
         $job = Job::findOrFail($validated['job_id']);
         
-        // Handle file uploads
+        // Berkas memuat data pribadi, sehingga disimpan di disk privat
         $letterPath = null;
         $idCardPath = null;
         $cvPath = null;
         
         if ($request->hasFile('letter_file')) {
-            $letterPath = $request->file('letter_file')->store('applicants/letters', 'public');
+            $letterPath = $request->file('letter_file')->store('applicants/letters', 'local');
         }
         
         if ($request->hasFile('id_card_file')) {
-            $idCardPath = $request->file('id_card_file')->store('applicants/id_cards', 'public');
+            $idCardPath = $request->file('id_card_file')->store('applicants/id_cards', 'local');
         }
         
         if ($request->hasFile('cv_file')) {
-            $cvPath = $request->file('cv_file')->store('applicants/cv', 'public');
+            $cvPath = $request->file('cv_file')->store('applicants/cv', 'local');
         }
         
         // Create the applicant
@@ -70,9 +70,9 @@ class ApplicantController extends Controller
             // Step 4: Documents
             'start_date' => $validated['start_date'],
             'end_date' => $validated['end_date'],
-            'letter_path' => $letterPath ? '/storage/' . $letterPath : null,
-            'id_card_path' => $idCardPath ? '/storage/' . $idCardPath : null,
-            'cv_path' => $cvPath ? '/storage/' . $cvPath : null,
+            'letter_path' => $letterPath,
+            'id_card_path' => $idCardPath,
+            'cv_path' => $cvPath,
             
             // Meta
             'status' => 'pending',

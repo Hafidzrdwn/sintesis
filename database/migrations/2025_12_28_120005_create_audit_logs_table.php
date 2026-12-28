@@ -25,7 +25,7 @@ return new class extends Migration
             $table->json('metadata')->nullable(); // Additional context data
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
-            $table->string('url')->nullable();
+            $table->text('url')->nullable(); // URL balikan Google OAuth melebihi 255 karakter
             $table->string('method', 10)->nullable(); // GET, POST, PUT, DELETE
             $table->timestamps();
 

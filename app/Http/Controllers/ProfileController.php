@@ -45,7 +45,7 @@ class ProfileController extends Controller
 
         if ($request->hasFile('avatar')) {
             if ($user->avatar && !str_starts_with($user->avatar, 'https://')) {
-                Storage::disk('public')->delete($user->avatar);
+                Storage::disk('public')->delete(str_replace('/storage/', '', $user->avatar));
             }
 
             $path = $request->file('avatar')->store('avatars', 'public');

@@ -75,7 +75,7 @@ class TaskController extends Controller
     ];
 
     $mentees = Internship::where('mentor_id', $mentor->id)
-      ->where('status', 'active')
+      ->ongoing()
       ->with('intern:id,name')
       ->get()
       ->map(fn($i) => ['id' => $i->intern_id, 'name' => $i->intern?->name]);
@@ -116,7 +116,7 @@ class TaskController extends Controller
 
     $internship = Internship::where('mentor_id', $mentor->id)
       ->where('intern_id', $request->intern_id)
-      ->where('status', 'active')
+      ->ongoing()
       ->first();
 
     if (!$internship) {

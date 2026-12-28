@@ -25,7 +25,7 @@ class JobManagementController extends Controller
         }
 
         if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
+            $request->status === 'open' ? $query->open() : $query->closed();
         }
 
         if ($request->filled('type') && $request->type !== 'all') {
@@ -33,11 +33,12 @@ class JobManagementController extends Controller
         }
 
         $jobs = $query->orderByDesc('created_at')->paginate(10)->withQueryString();
+        $jobs->getCollection()->each->append('effective_status');
 
         $stats = [
             'total' => Job::count(),
-            'open' => Job::where('status', 'open')->count(),
-            'closed' => Job::where('status', 'closed')->count(),
+            'open' => Job::open()->count(),
+            'closed' => Job::closed()->count(),
             'applicants' => Job::withCount('applicants')->get()->sum('applicants_count'),
         ];
 
@@ -155,6 +156,12 @@ class JobManagementController extends Controller
         $validated = $request->validate([
             'status' => ['required', Rule::in(['open', 'closed'])],
         ]);
+
+        if ($validated['status'] === 'open' && $job->isPastDeadline()) {
+            $message = 'Batas daftar lowongan sudah lewat. Perbarui batas daftar sebelum membuka kembali.';
+
+            return back()->withErrors(['status' => $message])->with('error', $message);
+        }
 
         $job->update(['status' => $validated['status']]);
 

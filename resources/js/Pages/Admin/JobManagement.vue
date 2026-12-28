@@ -214,7 +214,7 @@ const submitDelete = () => {
 
 const toggleStatus = (job) => {
   router.patch(route('admin.jobs.update-status', job.id), {
-    status: job.status === 'open' ? 'closed' : 'open',
+    status: job.effective_status === 'open' ? 'closed' : 'open',
   }, { preserveScroll: true });
 };
 
@@ -434,9 +434,9 @@ const handleEditImageChange = (event) => {
               <td class="px-6 py-4">
                 <button @click="toggleStatus(job)"
                   class="px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition-all hover:shadow-md"
-                  :class="getStatusConfig(job.status).color"
-                  :title="`Klik untuk ${job.status === 'open' ? 'tutup' : 'buka'}`">
-                  {{ getStatusConfig(job.status).label }}
+                  :class="getStatusConfig(job.effective_status).color"
+                  :title="`Klik untuk ${job.effective_status === 'open' ? 'tutup' : 'buka'}`">
+                  {{ getStatusConfig(job.effective_status).label }}
                 </button>
               </td>
               <td class="px-6 py-4">

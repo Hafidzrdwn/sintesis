@@ -1,59 +1,94 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SINTESIS
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem Informasi Intern Inosoft Trans Sistem. Aplikasi web untuk mengelola peserta magang, mulai dari lowongan, seleksi, presensi berbasis lokasi, izin, tugas, logbook, evaluasi, sampai sertifikat.
 
-## About Laravel
+Dibangun dengan Laravel 12, Vue 3, Inertia.js 2, Tailwind CSS 4, dan MySQL.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Kebutuhan
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.2 beserta Composer
+- Node.js beserta npm
+- MySQL
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Pemasangan
 
-## Learning Laravel
+1. Buka terminal di folder proyek ini, lalu pasang library.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+   ```bash
+   composer install
+   npm install
+   ```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+2. Salin berkas konfigurasi dan buat kunci aplikasi.
 
-## Laravel Sponsors
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+3. Buat basis data MySQL bernama `sintesis_web`, lalu atur `.env`.
 
-### Premium Partners
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=sintesis_web
+   DB_USERNAME=
+   DB_PASSWORD=
+   ```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+4. Isi basis data dengan salah satu cara berikut.
 
-## Contributing
+   - Impor berkas `sintesis_web.sql`, atau
+   - jalankan `php artisan migrate --seed` untuk tabel baru beserta data contoh.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+5. Hubungkan penyimpanan publik, bangun antarmuka, dan jalankan aplikasi.
 
-## Code of Conduct
+   ```bash
+   php artisan storage:link
+   npm run build
+   php artisan serve
+   ```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Untuk pengembangan, gunakan `composer dev` agar server dan Vite berjalan bersamaan.
 
-## Security Vulnerabilities
+## Pengaturan presensi
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Nilai berikut bersifat opsional di `.env`. Jika tidak diisi, nilai bawaan dari `config/attendance.php` digunakan.
 
-## License
+| Variabel | Nilai bawaan | Kegunaan |
+|---|---|---|
+| `OFFICE_LATITUDE` | -7.3172337 | Garis lintang kantor |
+| `OFFICE_LONGITUDE` | 112.7888917 | Garis bujur kantor |
+| `ATTENDANCE_MAX_RADIUS` | 100 | Radius presensi WFO dalam meter |
+| `WORK_START_TIME` | 09:00 | Jam masuk |
+| `WORK_END_TIME` | 16:00 | Jam pulang |
+| `LATE_TOLERANCE_MINUTES` | 0 | Toleransi keterlambatan |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Penggunaan
+
+| Peran | Halaman masuk | Kegiatan utama |
+|---|---|---|
+| Kandidat | `/login` atau `/register` | Melihat lowongan, mengirim lamaran, memantau status |
+| Peserta magang | `/login` | Presensi, izin, tugas, logbook, analitik, sertifikat, testimoni |
+| Mentor | `/internal/login` | Tugas, persetujuan izin, tinjauan logbook, pemantauan absensi, evaluasi |
+| Admin | `/internal/login` | Lowongan, rekrutmen, pengguna, data magang, pemantauan, jejak audit |
+
+Kandidat otomatis menjadi peserta magang setelah admin menerima lamaran dan menetapkan mentor.
+
+## Penyimpanan berkas
+
+- Foto profil dan foto presensi berada di `storage/app/public`.
+- CV, surat pengantar, dan kartu identitas pelamar bersifat privat, berada di `storage/app/private`, dan hanya dapat dibuka admin.
+
+## Pengujian
+
+Pengujian memakai basis data MySQL terpisah bernama `sintesis_phpunit`. Buat basis data kosong tersebut lebih dahulu, lalu jalankan:
+
+```bash
+php vendor/bin/phpunit tests/Feature/Sintesis
+```
+
+## Saat membagikan proyek
+
+Jangan sertakan `.env` karena berisi kredensial dan `storage/app/private` karena berisi berkas pribadi pelamar. Folder `vendor` dan `node_modules` juga tidak perlu disertakan karena dapat dipasang ulang.

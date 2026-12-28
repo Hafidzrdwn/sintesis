@@ -81,8 +81,6 @@ Route::middleware(['auth', 'verified', 'active', 'role:intern'])->prefix('intern
     // Tasks
     Route::get('/tasks', [App\Http\Controllers\Intern\TaskController::class, 'index'])
         ->name('intern.tasks');
-    Route::get('/tasks/{task}', [App\Http\Controllers\Intern\TaskController::class, 'show'])
-        ->name('intern.tasks.show');
     Route::post('/tasks/{task}/start', [App\Http\Controllers\Intern\TaskController::class, 'start'])
         ->name('intern.tasks.start');
     Route::post('/tasks/{task}/submit', [App\Http\Controllers\Intern\TaskController::class, 'submitForReview'])
@@ -158,6 +156,10 @@ Route::middleware(['auth', 'verified', 'active', 'role:mentor'])->prefix('mentor
     Route::get('/evaluation/{internship}/certificate', [App\Http\Controllers\Mentor\EvaluationController::class, 'previewCertificate'])
         ->name('mentor.evaluation.certificate');
 
+    Route::post('/attendance/{presence}/approve', [App\Http\Controllers\Mentor\AttendanceMonitoringController::class, 'approveLeave'])
+        ->name('mentor.attendance.approve');
+    Route::post('/attendance/{presence}/reject', [App\Http\Controllers\Mentor\AttendanceMonitoringController::class, 'rejectLeave'])
+        ->name('mentor.attendance.reject');
     Route::get('/attendance', [App\Http\Controllers\Mentor\AttendanceMonitoringController::class, 'index'])
         ->name('mentor.attendance');
 });
@@ -174,6 +176,8 @@ Route::middleware(['auth', 'verified', 'active', 'role:admin'])->prefix('admin')
     // Recruitment routes
     Route::get('/recruitment', [App\Http\Controllers\Admin\RecruitmentController::class, 'index'])->name('admin.recruitment');
     Route::get('/recruitment/{applicant}', [App\Http\Controllers\Admin\RecruitmentController::class, 'show'])->name('admin.recruitment.show');
+    Route::get('/recruitment/{applicant}/documents/{type}', [App\Http\Controllers\Admin\RecruitmentController::class, 'document'])
+        ->whereIn('type', ['cv', 'letter', 'id_card'])->name('admin.recruitment.document');
     Route::patch('/recruitment/{applicant}/status', [App\Http\Controllers\Admin\RecruitmentController::class, 'updateStatus'])->name('admin.recruitment.update-status');
 
     // User Management routes
@@ -223,21 +227,5 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
-
-Route::get('/debug/certificate/{internship}', function ($internshipId) {
-    $internship = \App\Models\Internship::with(['intern', 'job', 'evaluation.mentor', 'evaluation.intern'])->findOrFail($internshipId);
-    $evaluation = $internship->evaluation;
-
-    if (!$evaluation) {
-        return 'No evaluation found for this internship.';
-    }
-
-    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('certificates.internship', [
-        'evaluation' => $evaluation,
-        'internship' => $internship,
-    ])->setPaper('a4', 'landscape');
-
-    return $pdf->stream('debug-certificate.pdf');
-})->middleware(['auth'])->name('debug.certificate');
 
 require __DIR__ . '/auth.php';

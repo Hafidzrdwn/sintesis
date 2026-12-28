@@ -138,32 +138,4 @@ class TaskController extends Controller
       'message' => 'Tugas berhasil dikirim untuk review!',
     ]);
   }
-
-  public function show(Request $request, Task $task)
-  {
-    if ($task->intern_id !== $request->user()->id) {
-      abort(403);
-    }
-
-    return Inertia::render('Intern/TaskDetail', [
-      'task' => [
-        'id' => $task->id,
-        'title' => $task->title,
-        'description' => $task->description,
-        'due_date' => $task->due_date->format('Y-m-d'),
-        'due_date_formatted' => $task->due_date->translatedFormat('l, d F Y'),
-        'priority' => $task->priority,
-        'status' => $task->status,
-        'mentor_name' => $task->mentor?->name ?? '-',
-        'estimated_hours' => $task->estimated_hours,
-        'actual_hours' => $task->actual_hours,
-        'feedback' => $task->feedback,
-        'rating' => $task->rating,
-        'is_overdue' => $task->isOverdue(),
-        'days_until_due' => $task->getDaysUntilDue(),
-        'started_at' => $task->started_at?->format('d M Y H:i'),
-        'completed_at' => $task->completed_at?->format('d M Y H:i'),
-      ],
-    ]);
-  }
 }

@@ -21,8 +21,8 @@ return [
     | These are used to calculate distance for WFO attendance.
     |
     */
-    'office_latitude' => env('OFFICE_LATITUDE', -6.2088),
-    'office_longitude' => env('OFFICE_LONGITUDE', 106.8456),
+    'office_latitude' => env('OFFICE_LATITUDE', -7.3172337),
+    'office_longitude' => env('OFFICE_LONGITUDE', 112.7888917),
 
     /*
     |--------------------------------------------------------------------------
@@ -45,9 +45,9 @@ return [
     | Used to determine late arrivals.
     |
     */
-    'work_start_time' => env('WORK_START_TIME', '08:00'),
-    'work_end_time' => env('WORK_END_TIME', '17:00'),
-    'late_tolerance_minutes' => env('LATE_TOLERANCE_MINUTES', 15),
+    'work_start_time' => env('WORK_START_TIME', '09:00'),
+    'work_end_time' => env('WORK_END_TIME', '16:00'),
+    'late_tolerance_minutes' => env('LATE_TOLERANCE_MINUTES', 0),
 
     /*
     |--------------------------------------------------------------------------

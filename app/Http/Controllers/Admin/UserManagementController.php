@@ -121,7 +121,11 @@ class UserManagementController extends Controller
             'role' => ['required', 'in:admin,mentor,candidate,active_intern'],
             'status' => ['required', 'in:active,inactive'],
             'use_custom_position' => ['boolean'],
-            'job_id' => ['nullable', 'required_if_all:use_custom_position,false,role,active_intern', 'exists:job_listings,id'],
+            'job_id' => [
+                'nullable',
+                Rule::requiredIf(fn () => $request->role === 'active_intern' && ! $request->boolean('use_custom_position')),
+                'exists:job_listings,id',
+            ],
             'custom_position' => ['nullable', 'required_if:use_custom_position,true', 'string', 'max:255'],
             'mentor_id' => ['nullable', 'required_if:role,active_intern', 'exists:users,id'],
             'start_date' => ['nullable', 'required_if:role,active_intern', 'date'],
@@ -143,7 +147,7 @@ class UserManagementController extends Controller
             'role.in' => 'Role tidak valid.',
             'status.required' => 'Status wajib dipilih.',
             'status.in' => 'Status tidak valid.',
-            'job_id.required_if_all' => 'Posisi wajib dipilih untuk Intern Aktif.',
+            'job_id.required' => 'Posisi wajib dipilih untuk Intern Aktif.',
             'job_id.exists' => 'Posisi tidak valid.',
             'custom_position.required_if' => 'Posisi custom wajib diisi.',
             'custom_position.max' => 'Posisi custom maksimal 255 karakter.',
@@ -205,7 +209,11 @@ class UserManagementController extends Controller
             'role' => ['required', 'in:admin,mentor,candidate,active_intern'],
             'status' => ['required', 'in:active,inactive'],
             'use_custom_position' => ['boolean'],
-            'job_id' => ['nullable', 'required_if_all:use_custom_position,false,role,active_intern', 'exists:job_listings,id'],
+            'job_id' => [
+                'nullable',
+                Rule::requiredIf(fn () => $request->role === 'active_intern' && ! $request->boolean('use_custom_position')),
+                'exists:job_listings,id',
+            ],
             'custom_position' => ['nullable', 'required_if:use_custom_position,true', 'string', 'max:255'],
             'mentor_id' => ['nullable', 'required_if:role,active_intern', 'exists:users,id'],
             'start_date' => ['nullable', 'required_if:role,active_intern', 'date'],
@@ -226,7 +234,7 @@ class UserManagementController extends Controller
             'role.in' => 'Role tidak valid.',
             'status.required' => 'Status wajib dipilih.',
             'status.in' => 'Status tidak valid.',
-            'job_id.required_if_all' => 'Posisi wajib dipilih untuk Intern Aktif.',
+            'job_id.required' => 'Posisi wajib dipilih untuk Intern Aktif.',
             'job_id.exists' => 'Posisi tidak valid.',
             'custom_position.required_if' => 'Posisi custom wajib diisi.',
             'custom_position.max' => 'Posisi custom maksimal 255 karakter.',
@@ -294,7 +302,7 @@ class UserManagementController extends Controller
 
         // Delete avatar file if exists (and not external URL like Google avatar)
         if ($user->avatar && !str_starts_with($user->avatar, 'http')) {
-            Storage::disk('public')->delete($user->avatar);
+            Storage::disk('public')->delete(str_replace('/storage/', '', $user->avatar));
         }
 
         $user->delete();

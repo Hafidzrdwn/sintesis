@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Job;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,16 @@ class StoreApplicantRequest extends FormRequest
     {
         return [
             // Job selection
-            'job_id' => ['required', 'uuid', 'exists:job_listings,id'],
+            'job_id' => [
+                'required',
+                'uuid',
+                'exists:job_listings,id',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (! Job::open()->whereKey($value)->exists()) {
+                        $fail('Lowongan ini sudah ditutup.');
+                    }
+                },
+            ],
             
             // Step 1: Identitas
             'full_name' => ['required', 'string', 'min:3', 'max:255'],

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Intern;
 
 use App\Http\Controllers\Controller;
 use App\Models\Presence;
+use App\Services\HaversineService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -43,7 +44,7 @@ class PresenceController extends Controller
     $stats = [
       'present' => $monthPresences->where('status', 'present')->count(),
       'late' => $monthPresences->where('status', 'late')->count(),
-      'leave' => $monthPresences->whereIn('status', ['leave', 'sick', 'permit'])->count(),
+      'leave' => $monthPresences->filter->isApprovedLeave()->count(),
       'absent' => $monthPresences->where('status', 'absent')->count(),
     ];
 
@@ -57,6 +58,8 @@ class PresenceController extends Controller
         'attendance_mode' => $presence->attendance_mode,
         'status' => $presence->status,
         'notes' => $presence->notes ?? '-',
+        'leave_status' => $presence->leave_status,
+        'leave_response' => $presence->leave_response,
         'working_hours' => $presence->getWorkingHours(),
       ];
     });
@@ -72,13 +75,12 @@ class PresenceController extends Controller
     ]);
   }
 
-  public function checkIn(Request $request)
+  public function checkIn(Request $request, HaversineService $haversine)
   {
     $request->validate([
       'attendance_mode' => 'required|in:WFO,WFH',
-      'latitude' => 'required|numeric',
-      'longitude' => 'required|numeric',
-      'distance_meters' => 'required|numeric',
+      'latitude' => 'required|numeric|between:-90,90',
+      'longitude' => 'required|numeric|between:-180,180',
       'photo' => 'required|string',
       'notes' => 'nullable|string|max:500',
     ]);
@@ -98,7 +100,13 @@ class PresenceController extends Controller
       ], 400);
     }
 
-    if ($request->attendance_mode === 'WFO' && $request->distance_meters > 100) {
+    $location = $haversine->validateCheckIn(
+      (float) $request->latitude,
+      (float) $request->longitude,
+      $request->attendance_mode
+    );
+
+    if (!$location['valid']) {
       return response()->json([
         'success' => false,
         'message' => 'Anda berada di luar jangkauan kantor. Silakan mendekat ke lokasi kantor.',
@@ -109,7 +117,9 @@ class PresenceController extends Controller
 
     $checkInTime = Carbon::now();
     $status = 'present';
-    $lateThreshold = Carbon::today()->setHour(8)->setMinute(0)->setSecond(0);
+    $lateThreshold = Carbon::today()
+      ->setTimeFromTimeString(config('attendance.work_start_time'))
+      ->addMinutes((int) config('attendance.late_tolerance_minutes'));
 
     if ($checkInTime->gt($lateThreshold)) {
       $status = 'late';
@@ -124,11 +134,13 @@ class PresenceController extends Controller
         'check_in_time' => $checkInTime->format('H:i:s'),
         'check_in_latitude' => $request->latitude,
         'check_in_longitude' => $request->longitude,
-        'check_in_distance_meters' => $request->distance_meters,
+        'check_in_distance_meters' => round($location['distance_meters'], 2),
         'attendance_mode' => $request->attendance_mode,
         'status' => $status,
         'check_in_photo' => $photoPath,
         'notes' => $request->notes,
+        'leave_status' => null,
+        'leave_response' => null,
       ]
     );
 
@@ -146,12 +158,11 @@ class PresenceController extends Controller
     ]);
   }
 
-  public function checkOut(Request $request)
+  public function checkOut(Request $request, HaversineService $haversine)
   {
     $request->validate([
-      'latitude' => 'nullable|numeric',
-      'longitude' => 'nullable|numeric',
-      'distance_meters' => 'nullable|numeric',
+      'latitude' => 'nullable|required_with:longitude|numeric|between:-90,90',
+      'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180',
       'photo' => 'required|string',
     ]);
 
@@ -182,7 +193,9 @@ class PresenceController extends Controller
       'check_out_time' => Carbon::now()->format('H:i:s'),
       'check_out_latitude' => $request->latitude,
       'check_out_longitude' => $request->longitude,
-      'check_out_distance_meters' => $request->distance_meters,
+      'check_out_distance_meters' => $request->filled('latitude')
+        ? round($haversine->calculateDistanceFromOffice((float) $request->latitude, (float) $request->longitude), 2)
+        : null,
       'check_out_photo' => $photoPath,
     ]);
 
@@ -238,20 +251,24 @@ class PresenceController extends Controller
       ->whereDate('date', $date)
       ->first();
 
-    if ($existingPresence) {
+    if ($existingPresence && $existingPresence->leave_status !== 'rejected') {
       return response()->json([
         'success' => false,
         'message' => 'Sudah ada data absensi untuk tanggal ini.',
       ], 400);
     }
 
-    $presence = Presence::create([
-      'user_id' => $user->id,
-      'date' => $date,
+    $presence = $existingPresence ?? new Presence(['user_id' => $user->id, 'date' => $date]);
+    $presence->fill([
       'status' => $request->type,
       'notes' => $request->notes,
       'attendance_mode' => 'WFH',
-    ]);
+      'leave_status' => 'pending',
+      'leave_response' => null,
+      'is_validated' => false,
+      'validated_by' => null,
+      'validated_at' => null,
+    ])->save();
 
     $typeLabels = [
       'sick' => 'Sakit',
@@ -261,11 +278,12 @@ class PresenceController extends Controller
 
     return response()->json([
       'success' => true,
-      'message' => "Pengajuan {$typeLabels[$request->type]} berhasil disubmit untuk tanggal " . $date->format('d M Y'),
+      'message' => "Pengajuan {$typeLabels[$request->type]} untuk tanggal " . $date->format('d M Y') . ' terkirim dan menunggu persetujuan mentor.',
       'presence' => [
         'id' => $presence->id,
         'date' => $presence->date->format('Y-m-d'),
         'status' => $presence->status,
+        'leave_status' => $presence->leave_status,
         'notes' => $presence->notes,
       ],
     ]);

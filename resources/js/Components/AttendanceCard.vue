@@ -2,6 +2,9 @@
 import { onMounted, ref, onUnmounted, computed, watch } from 'vue';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import axios from 'axios';
 import {
     MapPin,
@@ -17,10 +20,14 @@ import {
     LogOut
 } from 'lucide-vue-next';
 
+// Vite mengubah alamat berkas gambar, sehingga ikon bawaan Leaflet harus didaftarkan ulang.
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({ iconUrl: markerIcon, iconRetinaUrl: markerIcon2x, shadowUrl: markerShadow });
+
 const props = defineProps({
     officeCoordinates: {
         type: Array,
-        default: () => [-7.3172337, 112.7888917]
+        required: true
     },
     officeName: {
         type: String,
@@ -28,7 +35,11 @@ const props = defineProps({
     },
     maxDistance: {
         type: Number,
-        default: 100
+        required: true
+    },
+    workStartTime: {
+        type: String,
+        required: true
     },
     todayPresence: {
         type: Object,
@@ -75,7 +86,8 @@ const updateTime = () => {
     currentTime.value = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
     const deadline = new Date();
-    deadline.setHours(8, 0, 0, 0);
+    const [startHour, startMinute] = props.workStartTime.split(':').map(Number);
+    deadline.setHours(startHour, startMinute, 0, 0);
 
     if (now > deadline) {
         countdown.value = 'Terlambat';
@@ -322,7 +334,6 @@ const handleSubmit = async () => {
             photo: capturedImage.value,
             latitude: userLocation.value?.[0],
             longitude: userLocation.value?.[1],
-            distance_meters: distanceFromOffice.value,
         };
 
         if (!isCheckOut) {

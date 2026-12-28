@@ -4,7 +4,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { ref, watch } from 'vue';
 import BaseButton from '@/Components/BaseButton.vue';
 import Toast from '@/Components/Toast.vue';
-import { getInitials, formatDate, getDocumentUrl, getAvatarUrl } from '@/utils/helpers';
+import { getInitials, formatDate, getAvatarUrl } from '@/utils/helpers';
 import {
     Search,
     ChevronLeft,
@@ -547,7 +547,7 @@ const getStatusConfig = (status) => {
                         <div class="border-t border-slate-100 pt-4">
                             <h4 class="font-bold text-slate-800 mb-4">Berkas Lamaran</h4>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <a v-if="selectedApplicant.cv_path" :href="getDocumentUrl(selectedApplicant.cv_path)"
+                                <a v-if="selectedApplicant.cv_path" :href="route('admin.recruitment.document', [selectedApplicant.id, 'cv'])"
                                     target="_blank"
                                     class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 group hover:border-primary/50 transition-colors">
                                     <div class="p-2 bg-white rounded-lg border border-slate-200 text-danger">
@@ -561,7 +561,7 @@ const getStatusConfig = (status) => {
                                     <Download class="w-4 h-4 text-slate-400 group-hover:text-primary" />
                                 </a>
                                 <a v-if="selectedApplicant.letter_path"
-                                    :href="getDocumentUrl(selectedApplicant.letter_path)" target="_blank"
+                                    :href="route('admin.recruitment.document', [selectedApplicant.id, 'letter'])" target="_blank"
                                     class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 group hover:border-primary/50 transition-colors">
                                     <div class="p-2 bg-white rounded-lg border border-slate-200 text-blue-600">
                                         <FileText class="w-5 h-5" />
@@ -574,7 +574,7 @@ const getStatusConfig = (status) => {
                                     <Download class="w-4 h-4 text-slate-400 group-hover:text-primary" />
                                 </a>
                                 <a v-if="selectedApplicant.id_card_path"
-                                    :href="getDocumentUrl(selectedApplicant.id_card_path)" target="_blank"
+                                    :href="route('admin.recruitment.document', [selectedApplicant.id, 'id_card'])" target="_blank"
                                     class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 group hover:border-primary/50 transition-colors">
                                     <div class="p-2 bg-white rounded-lg border border-slate-200 text-emerald-600">
                                         <FileText class="w-5 h-5" />

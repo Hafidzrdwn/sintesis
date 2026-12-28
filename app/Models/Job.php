@@ -92,7 +92,15 @@ class Job extends Model
      */
     public function isOpen(): bool
     {
-        return $this->status === 'open';
+        return $this->status === 'open' && ! $this->isPastDeadline();
+    }
+
+    /**
+     * Batas daftar bersifat inklusif: lowongan masih dibuka pada hari batas daftar.
+     */
+    public function isPastDeadline(): bool
+    {
+        return $this->deadline !== null && $this->deadline->lt(today());
     }
 
     /**
@@ -100,7 +108,7 @@ class Job extends Model
      */
     public function isClosed(): bool
     {
-        return $this->status === 'closed';
+        return ! $this->isOpen();
     }
 
     /**
@@ -108,7 +116,8 @@ class Job extends Model
      */
     public function scopeOpen($query)
     {
-        return $query->where('status', 'open');
+        return $query->where('status', 'open')
+            ->where(fn ($q) => $q->whereNull('deadline')->orWhereDate('deadline', '>=', today()));
     }
 
     /**
@@ -116,7 +125,16 @@ class Job extends Model
      */
     public function scopeClosed($query)
     {
-        return $query->where('status', 'closed');
+        return $query->where(fn ($q) => $q->where('status', 'closed')
+            ->orWhereDate('deadline', '<', today()));
+    }
+
+    /**
+     * Status yang berlaku bagi pelamar: gabungan status dari admin dan batas daftar.
+     */
+    public function getEffectiveStatusAttribute(): string
+    {
+        return $this->isOpen() ? 'open' : 'closed';
     }
 
     /**
@@ -124,11 +142,7 @@ class Job extends Model
      */
     public function getStatusLabelAttribute(): string
     {
-        return match ($this->status) {
-            'open' => 'Terbuka',
-            'closed' => 'Ditutup',
-            default => ucfirst($this->status),
-        };
+        return self::statusOptions()[$this->effective_status];
     }
 
     /**

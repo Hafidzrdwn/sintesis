@@ -66,6 +66,14 @@ class DashboardController extends Controller
                 ->first();
 
             return Inertia::render('InternDashboard', [
+                'attendance' => [
+                    'office_coordinates' => [
+                        (float) config('attendance.office_latitude'),
+                        (float) config('attendance.office_longitude'),
+                    ],
+                    'max_radius_meters' => (int) config('attendance.max_radius_meters'),
+                    'work_start_time' => config('attendance.work_start_time'),
+                ],
                 'internship' => $internship ? [
                     'id' => $internship->id,
                     'position' => $internship->custom_position ?? $internship->job?->title ?? '-',

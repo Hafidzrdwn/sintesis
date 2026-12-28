@@ -13,6 +13,7 @@ const props = defineProps({
     tasks: Array,
     logbooks: Array,
     todayPresence: Object,
+    attendance: Object,
 });
 
 const page = usePage();
@@ -102,8 +103,8 @@ const getPriorityColor = (priority) => {
         </div>
     </div>
 
-    <AttendanceCard office-name="PT Inosoft Trans Sistem" :office-coordinates="[-7.3172337, 112.7888917]"
-        :max-distance="100" :today-presence="todayPresence" />
+    <AttendanceCard office-name="PT Inosoft Trans Sistem" :office-coordinates="attendance.office_coordinates"
+        :max-distance="attendance.max_radius_meters" :work-start-time="attendance.work_start_time" :today-presence="todayPresence" />
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
         <div class="xl:col-span-2 flex flex-col gap-4">

@@ -34,6 +34,8 @@ class Presence extends Model
         'check_in_photo',
         'check_out_photo',
         'notes',
+        'leave_status',
+        'leave_response',
         'is_validated',
         'validated_by',
         'validated_at',
@@ -72,6 +74,35 @@ class Presence extends Model
             'sick' => 'Sick',
             'permit' => 'Permit',
         ];
+    }
+
+    public const LEAVE_TYPES = ['leave', 'sick', 'permit'];
+
+    /**
+     * Izin yang sudah disetujui mentor; hanya baris ini yang masuk rekap izin
+     */
+    public function isApprovedLeave(): bool
+    {
+        return in_array($this->status, self::LEAVE_TYPES) && $this->leave_status === 'approved';
+    }
+
+    /**
+     * Pengajuan izin yang masih menunggu atau ditolak tidak dihitung sebagai kehadiran
+     */
+    public function countsAsRecorded(): bool
+    {
+        return !in_array($this->status, self::LEAVE_TYPES) || $this->isApprovedLeave();
+    }
+
+    public function decideLeave(string $decision, string $mentorId, ?string $response = null): void
+    {
+        $this->update([
+            'leave_status' => $decision,
+            'leave_response' => $response,
+            'is_validated' => $decision === 'approved',
+            'validated_by' => $mentorId,
+            'validated_at' => now(),
+        ]);
     }
 
     /**

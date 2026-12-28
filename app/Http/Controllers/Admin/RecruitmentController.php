@@ -9,10 +9,30 @@ use App\Models\User;
 use App\Models\Internship;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class RecruitmentController extends Controller
 {
+    /**
+     * Menampilkan berkas pelamar dari disk privat; rute dibatasi untuk admin
+     */
+    public function document(Applicant $applicant, string $type)
+    {
+        $path = $applicant->{$type.'_path'};
+
+        // Data contoh dari seeder menyimpan tautan luar, bukan berkas unggahan
+        if ($path && str_starts_with($path, 'https://')) {
+            return redirect()->away($path);
+        }
+
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path);
+    }
+
     public function index(Request $request)
     {
         $query = Applicant::with(['job', 'reviewer', 'user', 'institution'])
@@ -79,30 +99,36 @@ class RecruitmentController extends Controller
         $validated = $request->validate([
             'status' => 'required|in:pending,reviewed,interview,accepted,rejected',
             'notes' => 'nullable|string|max:1000',
-            'mentor_id' => 'nullable|exists:users,id',
+            'mentor_id' => [
+                'nullable',
+                'required_if:status,accepted',
+                Rule::exists('users', 'id')->where('role', 'mentor'),
+            ],
+        ], [
+            'mentor_id.required_if' => 'Mentor wajib dipilih sebelum pelamar diterima.',
+            'mentor_id.exists' => 'Mentor tidak valid.',
         ]);
 
-        $applicant->update([
-            'status' => $validated['status'],
-            'notes' => $validated['notes'] ?? $applicant->notes,
-            'reviewed_by' => Auth::id(),
-            'reviewed_at' => now(),
-        ]);
+        DB::transaction(function () use ($applicant, $validated) {
+            $applicant->update([
+                'status' => $validated['status'],
+                'notes' => $validated['notes'] ?? $applicant->notes,
+                'reviewed_by' => Auth::id(),
+                'reviewed_at' => now(),
+            ]);
 
-        if ($validated['status'] === 'accepted') {
-            $this->processAcceptedApplicant($applicant, $validated['mentor_id'] ?? null);
-        }
+            if ($validated['status'] === 'accepted') {
+                $this->processAcceptedApplicant($applicant, $validated['mentor_id']);
+            }
+        });
 
         return back()->with('success', 'Status lamaran berhasil diperbarui.');
     }
 
-    private function processAcceptedApplicant(Applicant $applicant, ?string $mentorId)
+    private function processAcceptedApplicant(Applicant $applicant, string $mentorId)
     {   
-        $user = User::where('email', $applicant->user->email)->first();
-        
-        Internship::create([
-            'applicant_id' => $applicant->id,
-            'intern_id' => $user->id,
+        Internship::firstOrCreate(['applicant_id' => $applicant->id], [
+            'intern_id' => $applicant->user_id,
             'mentor_id' => $mentorId,
             'job_id' => $applicant->job_id,
             'start_date' => $applicant->start_date ?? now(),

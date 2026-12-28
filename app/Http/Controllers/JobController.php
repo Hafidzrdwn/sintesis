@@ -27,7 +27,7 @@ class JobController extends Controller
             'image',
             'updated_at'
         ])
-            ->where('status', 'open')
+            ->open()
             ->orderBy('updated_at', 'desc')
             ->get()
             ->map(function ($job) {
@@ -73,7 +73,7 @@ class JobController extends Controller
                 'title' => $job->title,
                 'slug' => $job->slug,
                 'type' => $job->type,
-                'status' => $job->status,
+                'status' => $job->effective_status,
                 'statusLabel' => $job->status_label,
                 'location' => $job->location,
                 'description' => $job->description,
